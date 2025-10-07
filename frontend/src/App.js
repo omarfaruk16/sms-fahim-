@@ -1,0 +1,185 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import Layout from './components/Layout';
+import PrivateRoute from './components/PrivateRoute';
+
+// Public Pages
+import Home from './pages/Home';
+import About from './pages/About';
+import Teachers from './pages/Teachers';
+import Notices from './pages/Notices';
+import NoticeDetail from './pages/NoticeDetail';
+import Results from './pages/Results';
+import Contact from './pages/Contact';
+
+// Auth Pages
+import Login from './pages/Login';
+import TeacherRegister from './pages/TeacherRegister';
+import StudentRegister from './pages/StudentRegister';
+
+// Admin Dashboard
+import AdminDashboard from './pages/admin/Dashboard';
+import ManagePending from './pages/admin/ManagePending';
+import ManageUsers from './pages/admin/ManageUsers';
+import ManageClasses from './pages/admin/ManageClasses';
+import ManageNotices from './pages/admin/ManageNotices';
+import ManageResults from './pages/admin/ManageResults';
+import ManageFees from './pages/admin/ManageFees';
+import ManagePayments from './pages/admin/ManagePayments';
+
+// Teacher Dashboard
+import TeacherDashboard from './pages/teacher/Dashboard';
+import TeacherClasses from './pages/teacher/Classes';
+import TeacherMaterials from './pages/teacher/Materials';
+
+// Student Dashboard
+import StudentDashboard from './pages/student/Dashboard';
+import StudentMaterials from './pages/student/Materials';
+import StudentFees from './pages/student/Fees';
+
+function App() {
+  return (
+    <Router>
+      <AuthProvider>
+        <Layout>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/teachers" element={<Teachers />} />
+            <Route path="/notices" element={<Notices />} />
+            <Route path="/notices/:id" element={<NoticeDetail />} />
+            <Route path="/results" element={<Results />} />
+            <Route path="/contact" element={<Contact />} />
+
+            {/* Auth Routes */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/register/teacher" element={<TeacherRegister />} />
+            <Route path="/register/student" element={<StudentRegister />} />
+
+            {/* Admin Routes */}
+            <Route
+              path="/admin/dashboard"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <AdminDashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/pending"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManagePending />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageUsers />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/classes"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageClasses />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/notices"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageNotices />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/results"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageResults />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/fees"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageFees />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/payments"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManagePayments />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Teacher Routes */}
+            <Route
+              path="/teacher/dashboard"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherDashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/classes"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherClasses />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/materials"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherMaterials />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Student Routes */}
+            <Route
+              path="/student/dashboard"
+              element={
+                <PrivateRoute allowedRoles={['student']}>
+                  <StudentDashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/student/materials"
+              element={
+                <PrivateRoute allowedRoles={['student']}>
+                  <StudentMaterials />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/student/fees"
+              element={
+                <PrivateRoute allowedRoles={['student']}>
+                  <StudentFees />
+                </PrivateRoute>
+              }
+            />
+          </Routes>
+        </Layout>
+      </AuthProvider>
+    </Router>
+  );
+}
+
+export default App;
