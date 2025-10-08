@@ -7,5 +7,5 @@ class NoticeSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Notice
-        fields = ['id', 'title', 'description', 'file', 'created_date', 'is_active']
+        fields = ['id', 'title', 'description', 'file', 'created_date', 'is_active', 'target_role', 'target_classes']
         read_only_fields = ['id', 'created_date']

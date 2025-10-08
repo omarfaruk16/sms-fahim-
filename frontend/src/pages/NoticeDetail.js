@@ -13,7 +13,7 @@ const NoticeDetail = () => {
 
   const fetchNotice = async () => {
     try {
-      const response = await noticeAPI.getById(id);
+      const response = await noticeAPI.getOne(id);
       setNotice(response.data);
     } catch (error) {
       console.error('Error fetching notice:', error);
@@ -63,7 +63,7 @@ const NoticeDetail = () => {
                 Official Notice
               </span>
               <span className="text-sm text-gray-500">
-                {new Date(notice.created_at).toLocaleDateString('en-US', {
+                {new Date(notice.created_date).toLocaleDateString('en-US', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',

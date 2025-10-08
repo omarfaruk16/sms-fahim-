@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import Layout from './components/Layout';
 import PrivateRoute from './components/PrivateRoute';
 
@@ -27,22 +28,30 @@ import ManageNotices from './pages/admin/ManageNotices';
 import ManageResults from './pages/admin/ManageResults';
 import ManageFees from './pages/admin/ManageFees';
 import ManagePayments from './pages/admin/ManagePayments';
+import ManageSubjects from './pages/admin/ManageSubjects';
+import ManageTimetable from './pages/admin/ManageTimetable';
+import ManageAttendance from './pages/admin/ManageAttendance';
 
 // Teacher Dashboard
 import TeacherDashboard from './pages/teacher/Dashboard';
 import TeacherClasses from './pages/teacher/Classes';
 import TeacherMaterials from './pages/teacher/Materials';
+import TeacherAttendance from './pages/teacher/Attendance';
+import TeacherTimetable from './pages/teacher/Timetable';
 
 // Student Dashboard
 import StudentDashboard from './pages/student/Dashboard';
 import StudentMaterials from './pages/student/Materials';
 import StudentFees from './pages/student/Fees';
+import StudentAttendance from './pages/student/Attendance';
+import StudentTimetable from './pages/student/Timetable';
 
 function App() {
   return (
     <Router>
       <AuthProvider>
-        <Layout>
+        <ToastProvider>
+          <Layout>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
@@ -123,6 +132,30 @@ function App() {
                 </PrivateRoute>
               }
             />
+            <Route
+              path="/admin/subjects"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageSubjects />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/timetable"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageTimetable />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/attendance"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageAttendance />
+                </PrivateRoute>
+              }
+            />
 
             {/* Teacher Routes */}
             <Route
@@ -146,6 +179,22 @@ function App() {
               element={
                 <PrivateRoute allowedRoles={['teacher']}>
                   <TeacherMaterials />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/attendance"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherAttendance />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/timetable"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherTimetable />
                 </PrivateRoute>
               }
             />
@@ -175,8 +224,25 @@ function App() {
                 </PrivateRoute>
               }
             />
+            <Route
+              path="/student/attendance"
+              element={
+                <PrivateRoute allowedRoles={['student']}>
+                  <StudentAttendance />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/student/timetable"
+              element={
+                <PrivateRoute allowedRoles={['student']}>
+                  <StudentTimetable />
+                </PrivateRoute>
+              }
+            />
           </Routes>
-        </Layout>
+          </Layout>
+        </ToastProvider>
       </AuthProvider>
     </Router>
   );

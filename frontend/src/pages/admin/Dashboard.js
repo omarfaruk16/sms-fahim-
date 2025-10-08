@@ -119,7 +119,7 @@ const Dashboard = () => {
           <h2 className="text-xl font-bold mb-4">Quick Actions</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Link
-              to="/admin/manage-pending"
+              to="/admin/pending"
               className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <div className="flex items-center">
@@ -136,7 +136,7 @@ const Dashboard = () => {
             </Link>
 
             <Link
-              to="/admin/manage-users"
+              to="/admin/users"
               className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <div className="flex items-center">
@@ -153,7 +153,7 @@ const Dashboard = () => {
             </Link>
 
             <Link
-              to="/admin/manage-classes"
+              to="/admin/classes"
               className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <div className="flex items-center">
@@ -176,25 +176,43 @@ const Dashboard = () => {
           <h2 className="text-xl font-bold mb-4">Other Management</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link
-              to="/admin/manage-notices"
+              to="/admin/attendance"
+              className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+            >
+              <p className="font-semibold">Attendance</p>
+            </Link>
+            <Link
+              to="/admin/subjects"
+              className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+            >
+              <p className="font-semibold">Manage Subjects</p>
+            </Link>
+            <Link
+              to="/admin/notices"
               className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <p className="font-semibold">Manage Notices</p>
             </Link>
             <Link
-              to="/admin/manage-results"
+              to="/admin/timetable"
+              className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+            >
+              <p className="font-semibold">Manage Timetable</p>
+            </Link>
+            <Link
+              to="/admin/results"
               className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <p className="font-semibold">Manage Results</p>
             </Link>
             <Link
-              to="/admin/manage-fees"
+              to="/admin/fees"
               className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <p className="font-semibold">Manage Fees</p>
             </Link>
             <Link
-              to="/admin/manage-payments"
+              to="/admin/payments"
               className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >
               <p className="font-semibold">Manage Payments</p>

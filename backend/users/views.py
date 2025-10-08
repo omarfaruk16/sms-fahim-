@@ -7,7 +7,8 @@ from django.contrib.auth import get_user_model
 from .models import Teacher, Student
 from .serializers import (
     UserSerializer, TeacherSerializer, StudentSerializer,
-    TeacherRegistrationSerializer, StudentRegistrationSerializer
+    TeacherRegistrationSerializer, StudentRegistrationSerializer,
+    PublicTeacherSerializer
 )
 
 User = get_user_model()
@@ -83,6 +84,12 @@ class TeacherViewSet(viewsets.ModelViewSet):
         elif user.role == 'teacher':
             return Teacher.objects.filter(user=user)
         return Teacher.objects.none()
+
+    def destroy(self, request, *args, **kwargs):
+        # Only admin can delete teacher profiles
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
     
     @action(detail=False, methods=['get'])
     def pending(self, request):
@@ -151,6 +158,21 @@ class StudentViewSet(viewsets.ModelViewSet):
         elif user.role == 'student':
             return Student.objects.filter(user=user)
         return Student.objects.none()
+
+    def destroy(self, request, *args, **kwargs):
+        # Only admin can delete student profiles
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+
+class PublicTeacherList(generics.ListAPIView):
+    """Public, read-only list of approved teachers (no sensitive data)."""
+    serializer_class = PublicTeacherSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        return Teacher.objects.filter(user__status='approved').order_by('user__first_name', 'user__last_name')
     
     @action(detail=False, methods=['get'])
     def pending(self, request):

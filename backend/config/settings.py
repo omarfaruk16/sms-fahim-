@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "notices",
     "results",
     "materials",
+    "academics",
     "fees",
 ]
 

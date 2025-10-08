@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { teacherAPI, studentAPI } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 
 const ManageUsers = () => {
+  const toast = useToast();
   const [teachers, setTeachers] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +29,7 @@ const ManageUsers = () => {
       setStudents(approvedStudents);
     } catch (error) {
       console.error('Error fetching users:', error);
-      alert('Failed to fetch users');
+      toast.error('Failed to fetch users');
     } finally {
       setLoading(false);
     }
@@ -44,10 +46,10 @@ const ManageUsers = () => {
         await studentAPI.delete(id);
         setStudents(students.filter(s => s.id !== id));
       }
-      alert('User deleted successfully!');
+      toast.success('User deleted');
     } catch (error) {
       console.error('Error deleting user:', error);
-      alert('Failed to delete user');
+      toast.error('Failed to delete user');
     }
   };
 
@@ -200,7 +202,7 @@ const ManageUsers = () => {
                           {student.user.phone || 'N/A'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {student.student_class?.name || 'Not Assigned'}
+                          {student.student_class_detail ? `${student.student_class_detail.name}${student.student_class_detail.section ? ' - ' + student.student_class_detail.section : ''}` : 'Not Assigned'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">

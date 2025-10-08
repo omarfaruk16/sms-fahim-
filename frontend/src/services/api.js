@@ -4,9 +4,6 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 // Request interceptor to add auth token
@@ -14,7 +11,18 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token');
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    // If payload is FormData, let browser set multipart boundaries
+    if (config.data instanceof FormData) {
+      if (config.headers && config.headers['Content-Type']) {
+        delete config.headers['Content-Type'];
+      }
+    } else {
+      // Default to JSON for plain objects
+      config.headers = config.headers || {};
+      config.headers['Content-Type'] = config.headers['Content-Type'] || 'application/json';
     }
     return config;
   },
@@ -23,7 +31,24 @@ api.interceptors.request.use(
 
 // Response interceptor to handle token refresh
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    try {
+      // Unwrap DRF pagination for GET list endpoints
+      if (
+        (response.config?.method || '').toLowerCase() === 'get' &&
+        response.data &&
+        typeof response.data === 'object' &&
+        Array.isArray(response.data.results)
+      ) {
+        const { results, count, next, previous } = response.data;
+        // Preserve pagination meta for optional use
+        const wrapped = { ...response, data: results };
+        wrapped.pagination = { count, next, previous };
+        return wrapped;
+      }
+    } catch (_) {}
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
@@ -116,6 +141,7 @@ export const teacherAPI = {
   reject: (id) => api.post(`/users/teachers/${id}/reject/`),
   assignClasses: (id, class_ids) =>
     api.post(`/users/teachers/${id}/assign_classes/`, { class_ids }),
+  delete: (id) => api.delete(`/users/teachers/${id}/`),
 };
 
 // Students APIs
@@ -126,6 +152,7 @@ export const studentAPI = {
   reject: (id) => api.post(`/users/students/${id}/reject/`),
   changeClass: (id, class_id) =>
     api.post(`/users/students/${id}/change_class/`, { class_id }),
+  delete: (id) => api.delete(`/users/students/${id}/`),
 };
 
 // Fees APIs
@@ -149,3 +176,29 @@ export const paymentAPI = {
 };
 
 export default api;
+// Public APIs
+export const publicAPI = {
+  getApprovedTeachers: () => api.get('/public/teachers/'),
+};
+
+// Subjects APIs
+export const subjectAPI = {
+  getAll: () => api.get('/academics/subjects/'),
+  create: (data) => api.post('/academics/subjects/', data),
+  update: (id, data) => api.put(`/academics/subjects/${id}/`, data),
+  delete: (id) => api.delete(`/academics/subjects/${id}/`),
+};
+
+// Attendance APIs
+export const attendanceAPI = {
+  getAll: (params = {}) => api.get('/academics/attendance/', { params }),
+  mark: (class_id, date, present_ids, subject_id) => api.post('/academics/attendance/mark/', { class_id, date, present_ids, subject_id }),
+};
+
+// Timetable APIs
+export const timetableAPI = {
+  getAll: (params = {}) => api.get('/academics/timetable/', { params }),
+  create: (data) => api.post('/academics/timetable/', data),
+  update: (id, data) => api.put(`/academics/timetable/${id}/`, data),
+  delete: (id) => api.delete(`/academics/timetable/${id}/`),
+};

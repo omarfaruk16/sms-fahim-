@@ -35,12 +35,8 @@ const Results = () => {
               <div key={result.id} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
                 <div className="mb-4">
                   <h3 className="text-xl font-bold text-gray-800 mb-2">{result.title}</h3>
-                  <p className="text-sm text-gray-600">{result.exam_type}</p>
                 </div>
                 <div className="space-y-2 text-sm text-gray-600 mb-4">
-                  <p>
-                    <span className="font-semibold">Class:</span> {result.class_name.name}
-                  </p>
                   <p>
                     <span className="font-semibold">Published:</span>{' '}
                     {new Date(result.published_date).toLocaleDateString()}

@@ -39,7 +39,7 @@ const Notices = () => {
                     Notice
                   </span>
                   <span className="text-sm text-gray-500">
-                    {new Date(notice.created_at).toLocaleDateString()}
+                    {new Date(notice.created_date).toLocaleDateString()}
                   </span>
                 </div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-2">{notice.title}</h2>

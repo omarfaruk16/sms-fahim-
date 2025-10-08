@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { classAPI } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 
 const ManageClasses = () => {
+  const toast = useToast();
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingClass, setEditingClass] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
-    section: '',
-    description: ''
+    section: ''
   });
 
   useEffect(() => {
@@ -23,7 +24,7 @@ const ManageClasses = () => {
       setClasses(response.data);
     } catch (error) {
       console.error('Error fetching classes:', error);
-      alert('Failed to fetch classes');
+      toast.error('Failed to fetch classes');
     } finally {
       setLoading(false);
     }
@@ -34,18 +35,18 @@ const ManageClasses = () => {
     try {
       if (editingClass) {
         await classAPI.update(editingClass.id, formData);
-        alert('Class updated successfully!');
+        toast.success('Class updated');
       } else {
         await classAPI.create(formData);
-        alert('Class created successfully!');
+        toast.success('Class created');
       }
-      setFormData({ name: '', section: '', description: '' });
+      setFormData({ name: '', section: '' });
       setEditingClass(null);
       setShowForm(false);
       fetchClasses();
     } catch (error) {
       console.error('Error saving class:', error);
-      alert('Failed to save class');
+      toast.error('Failed to save class');
     }
   };
 
@@ -53,8 +54,7 @@ const ManageClasses = () => {
     setEditingClass(classItem);
     setFormData({
       name: classItem.name,
-      section: classItem.section || '',
-      description: classItem.description || ''
+      section: classItem.section || ''
     });
     setShowForm(true);
   };
@@ -65,17 +65,17 @@ const ManageClasses = () => {
     try {
       await classAPI.delete(id);
       setClasses(classes.filter(c => c.id !== id));
-      alert('Class deleted successfully!');
+      toast.success('Class deleted');
     } catch (error) {
       console.error('Error deleting class:', error);
-      alert('Failed to delete class');
+      toast.error('Failed to delete class');
     }
   };
 
   const handleCancel = () => {
     setShowForm(false);
     setEditingClass(null);
-    setFormData({ name: '', section: '', description: '' });
+    setFormData({ name: '', section: '' });
   };
 
   if (loading) {
@@ -177,8 +177,8 @@ const ManageClasses = () => {
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Class Name</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Section</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Students</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teachers</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                   </tr>
                 </thead>
@@ -191,11 +191,11 @@ const ManageClasses = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {classItem.section || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">
-                        {classItem.description || 'No description'}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {classItem.student_count}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {classItem.students?.length || 0}
+                        {classItem.teacher_count}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
                         <button

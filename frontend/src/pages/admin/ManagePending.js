@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { teacherAPI, studentAPI } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 
 const ManagePending = () => {
+  const toast = useToast();
   const [pendingTeachers, setPendingTeachers] = useState([]);
   const [pendingStudents, setPendingStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +24,7 @@ const ManagePending = () => {
       setPendingStudents(studentsRes.data);
     } catch (error) {
       console.error('Error fetching pending users:', error);
-      alert('Failed to fetch pending users');
+      toast.error('Failed to fetch pending users');
     } finally {
       setLoading(false);
     }
@@ -39,10 +41,10 @@ const ManagePending = () => {
         await studentAPI.approve(id);
         setPendingStudents(pendingStudents.filter(s => s.id !== id));
       }
-      alert('User approved successfully!');
+      toast.success('User approved');
     } catch (error) {
       console.error('Error approving user:', error);
-      alert('Failed to approve user');
+      toast.error('Failed to approve user');
     }
   };
 
@@ -57,10 +59,10 @@ const ManagePending = () => {
         await studentAPI.reject(id);
         setPendingStudents(pendingStudents.filter(s => s.id !== id));
       }
-      alert('User rejected successfully!');
+      toast.success('User rejected');
     } catch (error) {
       console.error('Error rejecting user:', error);
-      alert('Failed to reject user');
+      toast.error('Failed to reject user');
     }
   };
 
@@ -131,13 +133,13 @@ const ManagePending = () => {
                         <td className="px-6 py-4 whitespace-nowrap">{teacher.nid}</td>
                         <td className="px-6 py-4 whitespace-nowrap space-x-2">
                           <button
-                            onClick={() => handleApprove(teacher.user.id, 'teacher')}
+                            onClick={() => handleApprove(teacher.id, 'teacher')}
                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                           >
                             Approve
                           </button>
                           <button
-                            onClick={() => handleReject(teacher.user.id, 'teacher')}
+                            onClick={() => handleReject(teacher.id, 'teacher')}
                             className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
                           >
                             Reject
@@ -184,13 +186,13 @@ const ManagePending = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap space-x-2">
                           <button
-                            onClick={() => handleApprove(student.user.id, 'student')}
+                            onClick={() => handleApprove(student.id, 'student')}
                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                           >
                             Approve
                           </button>
                           <button
-                            onClick={() => handleReject(student.user.id, 'student')}
+                            onClick={() => handleReject(student.id, 'student')}
                             className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
                           >
                             Reject

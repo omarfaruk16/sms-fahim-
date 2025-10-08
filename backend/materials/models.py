@@ -10,6 +10,7 @@ class ClassMaterial(models.Model):
     file = models.FileField(upload_to='materials/', blank=True, null=True, help_text='Upload file directly')
     teacher = models.ForeignKey('users.Teacher', on_delete=models.CASCADE, related_name='materials')
     class_assigned = models.ForeignKey('classes.Class', on_delete=models.CASCADE, related_name='materials')
+    subject = models.ForeignKey('academics.Subject', on_delete=models.SET_NULL, null=True, blank=True, related_name='materials')
     uploaded_date = models.DateTimeField(default=timezone.now)
     
     class Meta:

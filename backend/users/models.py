@@ -52,6 +52,10 @@ class Student(models.Model):
     """Student profile model"""
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='student_profile')
     student_class = models.ForeignKey('classes.Class', on_delete=models.SET_NULL, null=True, related_name='students')
+    date_of_birth = models.DateField(null=True, blank=True)
+    address = models.TextField(blank=True, null=True)
+    guardian_name = models.CharField(max_length=100, blank=True, null=True)
+    guardian_phone = models.CharField(max_length=20, blank=True, null=True)
     
     class Meta:
         ordering = ['user__first_name']

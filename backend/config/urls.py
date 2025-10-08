@@ -30,7 +30,11 @@ urlpatterns = [
     path('api/auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     
+    # Public API endpoints
+    path('api/public/', include('users.public_urls')),
+
     # API endpoints
+    path('api/academics/', include('academics.urls')),
     path('api/users/', include('users.urls')),
     path('api/classes/', include('classes.urls')),
     path('api/notices/', include('notices.urls')),

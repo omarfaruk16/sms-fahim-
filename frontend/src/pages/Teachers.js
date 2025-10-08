@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { teacherAPI } from '../services/api';
+import { publicAPI } from '../services/api';
 
 const Teachers = () => {
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
 
   useEffect(() => {
     fetchTeachers();
@@ -11,9 +12,10 @@ const Teachers = () => {
 
   const fetchTeachers = async () => {
     try {
-      const response = await teacherAPI.getAll();
+      const response = await publicAPI.getApprovedTeachers();
       setTeachers(response.data);
     } catch (error) {
+      if (error.response?.status === 401) setAuthRequired(true);
       console.error('Error fetching teachers:', error);
     } finally {
       setLoading(false);
@@ -35,26 +37,22 @@ const Teachers = () => {
               <div key={teacher.id} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
                 <div className="flex items-center mb-4">
                   <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl">
-                    {teacher.user.first_name[0]}{teacher.user.last_name[0]}
+                    {teacher.full_name?.[0] || 'T'}
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-bold text-gray-800">
-                      {teacher.user.first_name} {teacher.user.last_name}
-                    </h3>
-                    <p className="text-sm text-gray-600">{teacher.subject}</p>
+                    <h3 className="text-lg font-bold text-gray-800">{teacher.full_name}</h3>
+                    {teacher.assigned_classes?.length > 0 && (
+                      <p className="text-sm text-gray-600">
+                        {teacher.assigned_classes.map(c=>`${c.name}${c.section?`-${c.section}`:''}`).join(', ')}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <div className="space-y-2 text-sm">
-                  <p className="text-gray-600">
-                    <span className="font-semibold">Qualification:</span> {teacher.qualification}
-                  </p>
-                  <p className="text-gray-600">
-                    <span className="font-semibold">Email:</span> {teacher.user.email}
-                  </p>
-                  <p className="text-gray-600">
-                    <span className="font-semibold">Phone:</span> {teacher.phone_number}
-                  </p>
-                </div>
+                {teacher.image && (
+                  <div className="mt-2">
+                    <img src={teacher.image} alt={teacher.full_name} className="w-full h-32 object-cover rounded" />
+                  </div>
+                )}
               </div>
             ))}
           </div>

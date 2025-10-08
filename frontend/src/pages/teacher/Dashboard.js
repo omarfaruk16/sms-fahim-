@@ -8,6 +8,8 @@ const TeacherDashboard = () => {
   const menuItems = [
     { title: 'My Classes', path: '/teacher/classes', icon: '📚', description: 'View your assigned classes' },
     { title: 'Class Materials', path: '/teacher/materials', icon: '📝', description: 'Upload and manage study materials' },
+    { title: 'Attendance', path: '/teacher/attendance', icon: '✅', description: 'Mark daily attendance' },
+    { title: 'Timetable', path: '/teacher/timetable', icon: '🗓️', description: 'View weekly schedule' },
   ];
 
   return (

@@ -79,8 +79,14 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
     first_name = serializers.CharField()
     last_name = serializers.CharField()
-    phone = serializers.CharField()
-    student_class = serializers.PrimaryKeyRelatedField(queryset=get_user_model().objects.none())
+    # Accept phone field under 'phone' or 'phone_number'
+    phone_number = serializers.CharField(required=False)
+    phone = serializers.CharField(required=False)
+    student_class = serializers.PrimaryKeyRelatedField(required=False, allow_null=True, queryset=get_user_model().objects.none())
+    date_of_birth = serializers.DateField(required=False)
+    address = serializers.CharField(required=False, allow_blank=True)
+    guardian_name = serializers.CharField(required=False, allow_blank=True)
+    guardian_phone = serializers.CharField(required=False, allow_blank=True)
     image = serializers.ImageField(required=False)
     
     class Meta:
@@ -94,12 +100,15 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         # Extract user fields
+        # Map phone_number to phone if present
+        phone = validated_data.pop('phone', None) or validated_data.pop('phone_number', '')
+
         user_data = {
             'email': validated_data.pop('email'),
             'username': validated_data['email'].split('@')[0],
             'first_name': validated_data.pop('first_name'),
             'last_name': validated_data.pop('last_name'),
-            'phone': validated_data.pop('phone'),
+            'phone': phone,
             'role': 'student',
             'status': 'pending'
         }
@@ -114,7 +123,7 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
         user.set_password(password)
         user.save()
         
-        # Create student profile
+        # Create student profile with optional fields
         student = Student.objects.create(user=user, **validated_data)
         return student
 
@@ -133,6 +142,38 @@ class TeacherSerializer(serializers.ModelSerializer):
         return ClassSerializer(obj.assigned_classes.all(), many=True).data
 
 
+class PublicTeacherSerializer(serializers.ModelSerializer):
+    """Public-safe teacher info for listing approved teachers"""
+    full_name = serializers.SerializerMethodField()
+    image = serializers.SerializerMethodField()
+    assigned_classes = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Teacher
+        fields = ['id', 'full_name', 'image', 'assigned_classes']
+
+    def get_full_name(self, obj):
+        return obj.user.get_full_name() or obj.user.username
+
+    def get_image(self, obj):
+        if obj.user.image:
+            request = self.context.get('request')
+            url = obj.user.image.url
+            if request is not None:
+                return request.build_absolute_uri(url)
+            return url
+        return None
+
+    def get_assigned_classes(self, obj):
+        return [
+            {
+                'id': c.id,
+                'name': c.name,
+                'section': c.section,
+            }
+            for c in obj.assigned_classes.all()
+        ]
+
 class StudentSerializer(serializers.ModelSerializer):
     """Serializer for Student model"""
     user = UserSerializer(read_only=True)
@@ -140,7 +181,10 @@ class StudentSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Student
-        fields = ['id', 'user', 'student_class', 'student_class_detail']
+        fields = [
+            'id', 'user', 'student_class', 'student_class_detail',
+            'date_of_birth', 'address', 'guardian_name', 'guardian_phone'
+        ]
     
     def get_student_class_detail(self, obj):
         if obj.student_class:

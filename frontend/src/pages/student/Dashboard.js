@@ -1,13 +1,42 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Calendar from '../../components/Calendar';
+import { attendanceAPI, timetableAPI } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 
 const StudentDashboard = () => {
   const { user } = useAuth();
+  const toast = useToast();
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [records, setRecords] = useState([]);
+  const [slots, setSlots] = useState([]);
+  const header = useMemo(() => new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }), [year, month]);
+
+  useEffect(() => {
+    const date_from = new Date(year, month, 1).toISOString().slice(0,10);
+    const date_to = new Date(year, month + 1, 0).toISOString().slice(0,10);
+    (async () => {
+      try {
+        const res = await attendanceAPI.getAll({ date_from, date_to });
+        setRecords(res.data);
+      } catch (e) { console.error(e); toast.error('Failed to load attendance'); }
+    })();
+    (async () => {
+      try {
+        const res = await timetableAPI.getAll();
+        setSlots(res.data);
+      } catch (e) { console.error(e); }
+    })();
+  }, [year, month]);
 
   const menuItems = [
     { title: 'Study Materials', path: '/student/materials', icon: '📚', description: 'Access class materials and resources' },
     { title: 'Fees & Payments', path: '/student/fees', icon: '💰', description: 'View and pay your fees' },
+    { title: 'Attendance', path: '/student/attendance', icon: '✅', description: 'View your attendance' },
+    { title: 'Timetable', path: '/student/timetable', icon: '🗓️', description: 'View class timetable' },
   ];
 
   return (
@@ -16,6 +45,50 @@ const StudentDashboard = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Student Dashboard</h1>
           <p className="text-gray-600">Welcome back, {user?.first_name}!</p>
+        </div>
+
+        {/* Calendar overview */}
+        <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <Calendar
+              year={year}
+              month={month}
+              header={header}
+              onPrev={() => setMonth((m) => (m === 0 ? (setYear(y=>y-1), 11) : m - 1))}
+              onNext={() => setMonth((m) => (m === 11 ? (setYear(y=>y+1), 0) : m + 1))}
+              renderDay={(date) => {
+                const isCurrentMonth = date.getMonth() === month;
+                const dstr = date.toISOString().slice(0,10);
+                const rec = records.find(r => r.date === dstr);
+                return (
+                  <div className={`text-sm ${isCurrentMonth ? 'text-gray-800' : 'text-gray-400'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">{date.getDate()}</span>
+                      {rec && (
+                        <span className={`text-xs px-2 py-0.5 rounded ${rec.status === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {rec.status === 'present' ? 'P' : 'A'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              }}
+            />
+          </div>
+          <div>
+            <div className="bg-white rounded-lg shadow-md p-4">
+              <h2 className="font-semibold mb-2">This Week</h2>
+              <div className="space-y-2 text-sm">
+                {slots.slice(0,5).map((s) => (
+                  <div key={s.id} className="flex items-center justify-between">
+                    <div className="truncate">{s.subject_name || '—'}</div>
+                    <div className="text-gray-500">{s.start_time} - {s.end_time}</div>
+                  </div>
+                ))}
+              </div>
+              <Link to="/student/timetable" className="text-blue-600 text-sm inline-block mt-2">View timetable →</Link>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
