@@ -12,6 +12,19 @@ const weekdays = [
   { value: 6, label: 'Sunday' },
 ];
 
+// 45-minute lesson bins from 08:00 to 17:00
+const TIME_BINS = [
+  '08:00','08:45','09:30','10:15','11:00','11:45','12:30','13:15','14:00','14:45','15:30','16:15'
+];
+
+const addMinutes = (hhmm, mins) => {
+  const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+  const total = (h * 60 + m + mins + 24 * 60) % (24 * 60);
+  const nh = String(Math.floor(total / 60)).padStart(2, '0');
+  const nm = String(total % 60).padStart(2, '0');
+  return `${nh}:${nm}`;
+};
+
 const ManageTimetable = () => {
   const toast = useToast();
   const [slots, setSlots] = useState([]);
@@ -21,6 +34,8 @@ const ManageTimetable = () => {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ class_assigned:'', weekday:0, start_time:'09:00', end_time:'09:45', subject:'', teacher:'' });
   const [viewClass, setViewClass] = useState('');
+  const [draggingId, setDraggingId] = useState(null);
+  const [hoverBin, setHoverBin] = useState(null); // `${weekday}-${time}`
 
   useEffect(() => { load(); }, []);
 
@@ -102,22 +117,63 @@ const ManageTimetable = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {weekdays.map((w) => (
-                  <div key={w.value} className="border rounded"
+                  <div key={w.value} className="border rounded hover:shadow-sm transition"
                     onDragOver={(e)=>e.preventDefault()}
                     onDrop={async (e)=>{
                       const data = e.dataTransfer.getData('text/plain');
                       const id = Number(data);
                       if (!id && id !== 0) return;
                       try {
-                        await timetableAPI.update(id, { weekday: w.value });
-                        setSlots(slots.map(s=> s.id===id ? { ...s, weekday: w.value } : s));
+                        await timetableAPI.patch(id, { weekday: w.value });
+                        setSlots(prev => prev.map(s=> s.id===id ? { ...s, weekday: w.value } : s));
                         toast.success('Moved slot');
                       } catch(err) { console.error(err); toast.error('Failed to move slot'); }
                     }}
                   >
                     <div className="px-3 py-2 font-semibold bg-gray-50">{w.label}</div>
+                    {/* Time bins for precise drop to change time */}
+                    <div className="px-3 py-2 space-y-1 border-t">
+                      <div className="text-xs text-gray-500">Drag a class into a time to reschedule start time.</div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {TIME_BINS.map((t) => (
+                          <button
+                            key={`${w.value}-${t}`}
+                            type="button"
+                            className={`text-left text-xs px-2 py-1 border rounded cursor-pointer transition ${hoverBin===`${w.value}-${t}` ? 'bg-purple-50 border-purple-300' : 'hover:bg-purple-50'}`}
+                            onDragOver={(e)=>{ e.preventDefault(); setHoverBin(`${w.value}-${t}`); }}
+                            onDragLeave={()=> setHoverBin(null)}
+                            onDrop={async (e)=>{
+                              const data = e.dataTransfer.getData('text/plain');
+                              const id = Number(data);
+                              if (!id && id !== 0) return;
+                              const slot = slots.find(s=>s.id===id);
+                              if (!slot) return;
+                              const sh = String(slot.start_time||'00:00');
+                              const eh = String(slot.end_time||'00:00');
+                              const [sH,sM] = sh.split(':').map(Number);
+                              const [eH,eM] = eh.split(':').map(Number);
+                              const dur = (eH*60+eM) - (sH*60+sM);
+                              const newStart = t;
+                              const newEnd = addMinutes(newStart, Math.max(0, dur||45));
+                              try {
+                                await timetableAPI.patch(id, { weekday: w.value, start_time: newStart, end_time: newEnd });
+                                setSlots(prev => prev.map(s=> s.id===id ? { ...s, weekday: w.value, start_time: newStart, end_time: newEnd } : s));
+                                setHoverBin(null);
+                                toast.success(`Moved to ${w.label} ${newStart}`);
+                              } catch(err) { console.error(err); toast.error('Failed to reschedule'); }
+                            }}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     {(slots.filter(s => s.weekday===w.value && (!viewClass || s.class_assigned===Number(viewClass))).map(s => (
-                      <div key={s.id} className="px-3 py-2 flex items-center justify-between border-t" draggable onDragStart={(e)=>{ e.dataTransfer.setData('text/plain', String(s.id)); }}>
+                      <div key={s.id} className={`px-3 py-2 flex items-center justify-between border-t cursor-move transition ${draggingId===s.id ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
+                        draggable
+                        onDragStart={(e)=>{ e.dataTransfer.setData('text/plain', String(s.id)); setDraggingId(s.id); }}
+                        onDragEnd={()=> setDraggingId(null)}
+                      >
                         <div>
                           <div className="font-medium">{s.subject_name || '—'}</div>
                           <div className="text-xs text-gray-500">{s.class_name} {s.teacher_name ? `· ${s.teacher_name}` : ''}</div>

@@ -31,6 +31,8 @@ import ManagePayments from './pages/admin/ManagePayments';
 import ManageSubjects from './pages/admin/ManageSubjects';
 import ManageTimetable from './pages/admin/ManageTimetable';
 import ManageAttendance from './pages/admin/ManageAttendance';
+import ManageExams from './pages/admin/ManageExams';
+import ManageMarks from './pages/admin/ManageMarks';
 
 // Teacher Dashboard
 import TeacherDashboard from './pages/teacher/Dashboard';
@@ -39,6 +41,7 @@ import TeacherMaterials from './pages/teacher/Materials';
 import TeacherAttendance from './pages/teacher/Attendance';
 import TeacherTimetable from './pages/teacher/Timetable';
 import TeacherStudents from './pages/teacher/Students';
+import TeacherResults from './pages/teacher/Results';
 
 // Student Dashboard
 import StudentDashboard from './pages/student/Dashboard';
@@ -157,6 +160,22 @@ function App() {
                 </PrivateRoute>
               }
             />
+            <Route
+              path="/admin/exams"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageExams />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/marks"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageMarks />
+                </PrivateRoute>
+              }
+            />
 
             {/* Teacher Routes */}
             <Route
@@ -188,6 +207,14 @@ function App() {
               element={
                 <PrivateRoute allowedRoles={['teacher']}>
                   <TeacherStudents />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/results"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherResults />
                 </PrivateRoute>
               }
             />

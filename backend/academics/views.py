@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import Subject, AttendanceRecord, TimetableSlot, Mark, Exam
 from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer, ExamSerializer
+from django.db import models
 
 
 class SubjectViewSet(viewsets.ModelViewSet):
@@ -183,7 +184,7 @@ class MarkViewSet(viewsets.ModelViewSet):
         elif user.role == 'student':
             try:
                 student = user.student_profile
-                return qs.filter(student=student)
+                return qs.filter(student=student, published=True)
             except:
                 return Mark.objects.none()
         return Mark.objects.none()
@@ -203,6 +204,15 @@ class MarkViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
 
+    @action(detail=True, methods=['post'])
+    def publish(self, request, pk=None):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        mark = self.get_object()
+        mark.published = True
+        mark.save()
+        return Response({'message': 'Mark published'})
+
 
 class ExamViewSet(viewsets.ModelViewSet):
     queryset = Exam.objects.all()
@@ -217,7 +227,7 @@ class ExamViewSet(viewsets.ModelViewSet):
         elif user.role == 'teacher':
             try:
                 teacher = user.teacher_profile
-                return qs.filter(class_assigned__in=teacher.assigned_classes.all())
+                return qs.filter(models.Q(class_assigned__in=teacher.assigned_classes.all()) | models.Q(invigilator=teacher)).distinct()
             except:
                 return Exam.objects.none()
         elif user.role == 'student':

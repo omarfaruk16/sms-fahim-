@@ -201,6 +201,7 @@ export const timetableAPI = {
   getAll: (params = {}) => api.get('/academics/timetable/', { params }),
   create: (data) => api.post('/academics/timetable/', data),
   update: (id, data) => api.put(`/academics/timetable/${id}/`, data),
+  patch: (id, data) => api.patch(`/academics/timetable/${id}/`, data),
   delete: (id) => api.delete(`/academics/timetable/${id}/`),
 };
 
@@ -210,6 +211,7 @@ export const markAPI = {
   create: (data) => api.post('/academics/marks/', data),
   update: (id, data) => api.put(`/academics/marks/${id}/`, data),
   delete: (id) => api.delete(`/academics/marks/${id}/`),
+  publish: (id) => api.post(`/academics/marks/${id}/publish/`),
 };
 
 // Exams APIs

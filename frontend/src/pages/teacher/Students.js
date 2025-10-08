@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { teacherAPI, studentAPI, subjectAPI, attendanceAPI, markAPI } from '../../services/api';
-import { useToast } from '../../context/ToastContext';
+import { teacherAPI, studentAPI, subjectAPI, attendanceAPI, markAPI, timetableAPI } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const TeacherStudents = () => {
@@ -13,17 +12,16 @@ const TeacherStudents = () => {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [attendance, setAttendance] = useState([]);
   const [marks, setMarks] = useState([]);
-  const [examName, setExamName] = useState('');
-  const [examDate, setExamDate] = useState(new Date().toISOString().slice(0,10));
-  const [scores, setScores] = useState({});
+  const [slots, setSlots] = useState([]);
 
   useEffect(() => {
     (async () => {
       try {
-        const [tRes, sRes] = await Promise.all([teacherAPI.getAll(), subjectAPI.getAll()]);
+        const [tRes, sRes, slRes] = await Promise.all([teacherAPI.getAll(), subjectAPI.getAll(), timetableAPI.getAll()]);
         const me = Array.isArray(tRes.data) && tRes.data.length > 0 ? tRes.data[0] : null;
         setClasses(me?.assigned_classes || []);
         setSubjects(sRes.data);
+        setSlots(slRes.data);
       } catch (e) { console.error(e); toast.error('Failed to load initial data'); }
     })();
   }, []);
@@ -52,25 +50,12 @@ const TeacherStudents = () => {
     })();
   }, [selectedStudent, selectedSubject]);
 
-  const saveMarks = async () => {
-    if (!selectedClass || !selectedSubject || !examName || !examDate) {
-      toast.error('Select class, subject and enter exam details');
-      return;
-    }
-    const payloads = students
-      .map(s => ({ student: s.id, class_assigned: Number(selectedClass), subject: Number(selectedSubject), exam_name: examName, score: parseFloat(scores[s.id]), max_score: 100, date: examDate }))
-      .filter(p => !Number.isNaN(p.score));
-    if (payloads.length === 0) { toast.info('No scores to save'); return; }
-    try {
-      await Promise.all(payloads.map(p => markAPI.create(p)));
-      toast.success('Marks saved');
-      setScores({});
-      if (selectedStudent) {
-        const mRes = await markAPI.getAll({ student: selectedStudent.id, subject: Number(selectedSubject) });
-        setMarks(mRes.data);
-      }
-    } catch (e) { console.error(e); toast.error('Failed to save marks'); }
-  };
+  // Allowed subjects are those the teacher actually teaches for the selected class (from timetable slots)
+  const allowedSubjectIds = React.useMemo(() => {
+    if (!selectedClass) return [];
+    const ids = new Set(slots.filter(s => s.class_assigned === Number(selectedClass) && s.subject).map(s => s.subject));
+    return Array.from(ids);
+  }, [selectedClass, slots]);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -83,9 +68,12 @@ const TeacherStudents = () => {
           </select>
           <select value={selectedSubject} onChange={(e)=>setSelectedSubject(e.target.value)} className="px-3 py-2 border rounded-lg">
             <option value="">Select Subject</option>
-            {subjects.filter(s => !selectedClass || (s.classes || []).includes(Number(selectedClass))).map(s => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
+            {subjects
+              .filter(s => !selectedClass || (s.classes || []).includes(Number(selectedClass)))
+              .filter(s => !selectedClass || allowedSubjectIds.includes(s.id))
+              .map(s => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
           </select>
           <select value={selectedStudent?.id || ''} onChange={(e)=>setSelectedStudent(students.find(x=>x.id===Number(e.target.value)) || null)} className="px-3 py-2 border rounded-lg">
             <option value="">Select Student</option>
@@ -151,38 +139,6 @@ const TeacherStudents = () => {
                           <td className="px-4 py-2">{m.exam_name}</td>
                           <td className="px-4 py-2">{m.score} / {m.max_score}</td>
                           <td className="px-4 py-2">{m.date}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-            <div className="bg-white rounded-lg shadow-md p-4">
-              <h2 className="font-semibold mb-4">Record Marks (Bulk)</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                <input type="text" value={examName} onChange={(e)=>setExamName(e.target.value)} placeholder="Exam name" className="px-3 py-2 border rounded-lg" />
-                <input type="date" value={examDate} onChange={(e)=>setExamDate(e.target.value)} className="px-3 py-2 border rounded-lg" />
-                <button onClick={saveMarks} className="px-4 py-2 bg-blue-600 text-white rounded-lg">Save Marks</button>
-              </div>
-              {students.length === 0 ? (
-                <div className="text-sm text-gray-500">Select a class and subject</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-4 py-2 text-left">Student</th>
-                        <th className="px-4 py-2 text-left">Score</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map(s => (
-                        <tr key={s.id} className="border-t">
-                          <td className="px-4 py-2">{s.user.first_name} {s.user.last_name}</td>
-                          <td className="px-4 py-2">
-                            <input type="number" min="0" max="100" value={scores[s.id] || ''} onChange={(e)=>setScores({...scores, [s.id]: e.target.value})} className="px-3 py-2 border rounded-lg w-32" />
-                          </td>
                         </tr>
                       ))}
                     </tbody>

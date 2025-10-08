@@ -70,7 +70,7 @@ class MarkSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Mark
-        fields = ['id','student','student_name','class_assigned','class_name','subject','subject_name','exam_name','score','max_score','date']
+        fields = ['id','student','student_name','class_assigned','class_name','subject','subject_name','exam_name','score','max_score','date','published']
         read_only_fields = ['id','student_name','class_name','subject_name']
 
     def get_student_name(self, obj):
@@ -86,14 +86,18 @@ class MarkSerializer(serializers.ModelSerializer):
 class ExamSerializer(serializers.ModelSerializer):
     class_name = serializers.SerializerMethodField()
     subject_name = serializers.SerializerMethodField()
+    invigilator_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Exam
-        fields = ['id', 'title', 'class_assigned', 'class_name', 'subject', 'subject_name', 'date', 'start_time', 'end_time', 'description']
-        read_only_fields = ['id', 'class_name', 'subject_name']
+        fields = ['id', 'title', 'class_assigned', 'class_name', 'subject', 'subject_name', 'date', 'start_time', 'end_time', 'description', 'invigilator', 'invigilator_name']
+        read_only_fields = ['id', 'class_name', 'subject_name', 'invigilator_name']
 
     def get_class_name(self, obj):
         return str(obj.class_assigned)
 
     def get_subject_name(self, obj):
         return obj.subject.name if obj.subject else None
+
+    def get_invigilator_name(self, obj):
+        return obj.invigilator.user.get_full_name() if obj.invigilator else None

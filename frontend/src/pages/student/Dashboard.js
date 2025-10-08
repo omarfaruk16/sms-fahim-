@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Calendar from '../../components/Calendar';
 import Modal from '../../components/Modal';
-import { attendanceAPI, timetableAPI, examAPI } from '../../services/api';
+import { attendanceAPI, timetableAPI, examAPI, markAPI } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const StudentDashboard = () => {
@@ -17,6 +17,7 @@ const StudentDashboard = () => {
   const [exams, setExams] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDate, setModalDate] = useState(null);
+  const [recentMarks, setRecentMarks] = useState([]);
   const header = useMemo(() => new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }), [year, month]);
 
   useEffect(() => {
@@ -40,6 +41,13 @@ const StudentDashboard = () => {
         setExams(res.data);
       } catch (e) { console.error(e); }
     })();
+    (async () => {
+      try {
+        const res = await markAPI.getAll();
+        const published = (res.data || []).filter(m => m.published).sort((a,b)=> new Date(b.date) - new Date(a.date)).slice(0,5);
+        setRecentMarks(published);
+      } catch (e) { console.error(e); }
+    })();
   }, [year, month]);
 
   const menuItems = [
@@ -50,6 +58,7 @@ const StudentDashboard = () => {
   ];
 
   return (
+    <>
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="container mx-auto px-4">
         <div className="mb-8">
@@ -72,6 +81,8 @@ const StudentDashboard = () => {
                 const dstr = date.toISOString().slice(0,10);
                 const rec = records.find(r => r.date === dstr);
                 const dayExams = exams.filter(e => e.date === dstr);
+                const weekday = date.getDay() === 0 ? 6 : date.getDay()-1;
+                const daySlots = slots.filter(s => s.weekday === weekday);
                 return (
                   <div className={`text-sm ${isCurrentMonth ? 'text-gray-800' : 'text-gray-400'}`}>
                     <div className="flex items-center justify-between">
@@ -82,6 +93,12 @@ const StudentDashboard = () => {
                         </span>
                       )}
                     </div>
+                    {daySlots.length > 0 && (
+                      <div className="mt-1 flex items-center space-x-1">
+                        <span className="inline-block w-1.5 h-1.5 bg-blue-500 rounded-full" title={`${daySlots.length} class(es)`}></span>
+                        {daySlots.length > 1 && <span className="text-[10px] text-blue-600">{daySlots.length}</span>}
+                      </div>
+                    )}
                     {dayExams.length > 0 && (
                       <div className="mt-1 text-[10px] bg-blue-100 text-blue-800 inline-block px-1.5 py-0.5 rounded">Exam</div>
                     )}
@@ -89,6 +106,13 @@ const StudentDashboard = () => {
                 );
               }}
             />
+            {/* Legend */}
+            <div className="mt-3 flex items-center space-x-4 text-xs text-gray-600">
+              <div className="flex items-center space-x-1"><span className="inline-block w-2 h-2 bg-blue-500 rounded-full"></span><span>Class(es) scheduled</span></div>
+              <div className="flex items-center space-x-1"><span className="px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">Exam</span><span>Exam on this day</span></div>
+              <div className="flex items-center space-x-1"><span className="px-1.5 py-0.5 bg-green-100 text-green-800 rounded">P</span><span>Present</span></div>
+              <div className="flex items-center space-x-1"><span className="px-1.5 py-0.5 bg-red-100 text-red-800 rounded">A</span><span>Absent</span></div>
+            </div>
           </div>
           <div>
             <div className="bg-white rounded-lg shadow-md p-4">
@@ -102,6 +126,21 @@ const StudentDashboard = () => {
                 ))}
               </div>
               <Link to="/student/timetable" className="text-blue-600 text-sm inline-block mt-2">View timetable →</Link>
+            </div>
+            <div className="bg-white rounded-lg shadow-md p-4 mt-6">
+              <h2 className="font-semibold mb-2">Recent Marks</h2>
+              <div className="space-y-1 text-sm">
+                {recentMarks.length === 0 ? (
+                  <div className="text-gray-500">No published marks yet.</div>
+                ) : (
+                  recentMarks.map(m => (
+                    <div key={m.id} className="flex items-center justify-between">
+                      <div className="truncate"><span className="font-medium">{m.subject_name}</span> · {m.exam_name}</div>
+                      <div className="text-gray-600">{m.score}/{m.max_score}</div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -154,6 +193,7 @@ const StudentDashboard = () => {
         );
       })()}
     </Modal>
+    </>
   );
 };
 

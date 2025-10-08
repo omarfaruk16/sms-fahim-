@@ -13,5 +13,7 @@ urlpatterns = [
     path('register/teacher/', RegisterTeacherView.as_view(), name='register-teacher'),
     path('register/student/', RegisterStudentView.as_view(), name='register-student'),
     path('profile/', UserProfileView.as_view(), name='user-profile'),
+    # Explicit route for listing students by class for teachers/admin
+    path('students/by_class/', StudentViewSet.as_view({'get': 'by_class'}), name='students-by-class'),
     path('', include(router.urls)),
 ]

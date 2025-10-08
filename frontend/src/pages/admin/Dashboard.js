@@ -182,6 +182,18 @@ const Dashboard = () => {
               <p className="font-semibold">Attendance</p>
             </Link>
             <Link
+              to="/admin/exams"
+              className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+            >
+              <p className="font-semibold">Manage Exams</p>
+            </Link>
+            <Link
+              to="/admin/marks"
+              className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
+            >
+              <p className="font-semibold">Manage Marks</p>
+            </Link>
+            <Link
               to="/admin/subjects"
               className="p-4 text-center border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition"
             >

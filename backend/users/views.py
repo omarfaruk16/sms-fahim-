@@ -165,6 +165,79 @@ class StudentViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
 
+    @action(detail=False, methods=['get'])
+    def pending(self, request):
+        """Get all pending students (admin only)"""
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        pending_students = Student.objects.filter(user__status='pending')
+        serializer = self.get_serializer(pending_students, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        """Approve a student (admin only)"""
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        student = self.get_object()
+        student.user.status = 'approved'
+        student.user.save()
+        return Response({'message': 'Student approved successfully'})
+
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        """Reject a student (admin only)"""
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        student = self.get_object()
+        student.user.status = 'rejected'
+        student.user.save()
+        return Response({'message': 'Student rejected'})
+
+    @action(detail=True, methods=['post'])
+    def change_class(self, request, pk=None):
+        """Change student class (admin only)"""
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        student = self.get_object()
+        class_id = request.data.get('class_id')
+        from classes.models import Class
+        try:
+            student_class = Class.objects.get(id=class_id)
+            student.student_class = student_class
+            student.save()
+            serializer = self.get_serializer(student)
+            return Response({'message': 'Student class changed successfully', 'student': serializer.data})
+        except Class.DoesNotExist:
+            return Response({'error': 'Class not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    @action(detail=False, methods=['get'], url_path='by_class')
+    def by_class(self, request):
+        """List students of a class. Admin: any class. Teacher: only assigned classes."""
+        class_id = request.query_params.get('class_id')
+        if not class_id:
+            return Response({'error': 'class_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        from classes.models import Class
+        try:
+            clazz = Class.objects.get(id=class_id)
+        except Class.DoesNotExist:
+            return Response({'error': 'Class not found'}, status=status.HTTP_404_NOT_FOUND)
+        user = request.user
+        if user.role == 'admin':
+            queryset = Student.objects.filter(student_class=clazz)
+        elif user.role == 'teacher':
+            try:
+                teacher = user.teacher_profile
+            except:
+                return Response({'error': 'Teacher profile not found'}, status=status.HTTP_404_NOT_FOUND)
+            if not teacher.assigned_classes.filter(id=class_id).exists():
+                return Response({'error': 'Not assigned to this class'}, status=status.HTTP_403_FORBIDDEN)
+            queryset = Student.objects.filter(student_class=clazz)
+        else:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
 
 class PublicTeacherList(generics.ListAPIView):
     """Public, read-only list of approved teachers (no sensitive data)."""
@@ -173,65 +246,8 @@ class PublicTeacherList(generics.ListAPIView):
 
     def get_queryset(self):
         return Teacher.objects.filter(user__status='approved').order_by('user__first_name', 'user__last_name')
-    
-    @action(detail=False, methods=['get'])
-    def pending(self, request):
-        """Get all pending students (admin only)"""
-        if request.user.role != 'admin':
-            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-        
-        pending_students = Student.objects.filter(user__status='pending')
-        serializer = self.get_serializer(pending_students, many=True)
-        return Response(serializer.data)
-    
-    @action(detail=True, methods=['post'])
-    def approve(self, request, pk=None):
-        """Approve a student (admin only)"""
-        if request.user.role != 'admin':
-            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-        
-        student = self.get_object()
-        student.user.status = 'approved'
-        student.user.save()
-        
-        return Response({'message': 'Student approved successfully'})
-    
-    @action(detail=True, methods=['post'])
-    def reject(self, request, pk=None):
-        """Reject a student (admin only)"""
-        if request.user.role != 'admin':
-            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-        
-        student = self.get_object()
-        student.user.status = 'rejected'
-        student.user.save()
-        
-        return Response({'message': 'Student rejected'})
-    
-    @action(detail=True, methods=['post'])
-    def change_class(self, request, pk=None):
-        """Change student class (admin only)"""
-        if request.user.role != 'admin':
-            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-        
-        student = self.get_object()
-        class_id = request.data.get('class_id')
-        
-        from classes.models import Class
-        try:
-            student_class = Class.objects.get(id=class_id)
-            student.student_class = student_class
-            student.save()
-            
-            serializer = self.get_serializer(student)
-            return Response({
-                'message': 'Student class changed successfully',
-                'student': serializer.data
-            })
-        except Class.DoesNotExist:
-            return Response({'error': 'Class not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=['get'], url_path='by_class')
     def by_class(self, request):
         """List students of a class. Admin: any class. Teacher: only assigned classes."""
         class_id = request.query_params.get('class_id')
