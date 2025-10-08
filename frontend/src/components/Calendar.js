@@ -17,7 +17,7 @@ const getMonthMatrix = (year, month) => {
   return matrix;
 };
 
-const Calendar = ({ year, month, renderDay, header, onPrev, onNext }) => {
+const Calendar = ({ year, month, renderDay, header, onPrev, onNext, onDayClick }) => {
   const matrix = getMonthMatrix(year, month);
   const weekDays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   return (
@@ -32,9 +32,9 @@ const Calendar = ({ year, month, renderDay, header, onPrev, onNext }) => {
       </div>
       <div className="grid grid-cols-7">
         {matrix.flat().map((date, idx) => (
-          <div key={idx} className="p-2 min-h-[64px] border-t border-l last:border-r">
+          <button key={idx} type="button" onClick={()=>onDayClick && onDayClick(date)} className="text-left p-2 min-h-[64px] border-t border-l last:border-r w-full focus:outline-none focus:ring-2 focus:ring-blue-300">
             {renderDay(date)}
-          </div>
+          </button>
         ))}
       </div>
     </div>
@@ -42,4 +42,3 @@ const Calendar = ({ year, month, renderDay, header, onPrev, onNext }) => {
 };
 
 export default Calendar;
-

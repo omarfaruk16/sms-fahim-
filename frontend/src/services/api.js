@@ -211,3 +211,11 @@ export const markAPI = {
   update: (id, data) => api.put(`/academics/marks/${id}/`, data),
   delete: (id) => api.delete(`/academics/marks/${id}/`),
 };
+
+// Exams APIs
+export const examAPI = {
+  getAll: (params = {}) => api.get('/academics/exams/', { params }),
+  create: (data) => api.post('/academics/exams/', data),
+  update: (id, data) => api.put(`/academics/exams/${id}/`, data),
+  delete: (id) => api.delete(`/academics/exams/${id}/`),
+};

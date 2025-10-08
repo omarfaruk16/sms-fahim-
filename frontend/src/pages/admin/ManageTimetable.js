@@ -102,10 +102,22 @@ const ManageTimetable = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {weekdays.map((w) => (
-                  <div key={w.value} className="border rounded">
+                  <div key={w.value} className="border rounded"
+                    onDragOver={(e)=>e.preventDefault()}
+                    onDrop={async (e)=>{
+                      const data = e.dataTransfer.getData('text/plain');
+                      const id = Number(data);
+                      if (!id && id !== 0) return;
+                      try {
+                        await timetableAPI.update(id, { weekday: w.value });
+                        setSlots(slots.map(s=> s.id===id ? { ...s, weekday: w.value } : s));
+                        toast.success('Moved slot');
+                      } catch(err) { console.error(err); toast.error('Failed to move slot'); }
+                    }}
+                  >
                     <div className="px-3 py-2 font-semibold bg-gray-50">{w.label}</div>
                     {(slots.filter(s => s.weekday===w.value && (!viewClass || s.class_assigned===Number(viewClass))).map(s => (
-                      <div key={s.id} className="px-3 py-2 flex items-center justify-between border-t">
+                      <div key={s.id} className="px-3 py-2 flex items-center justify-between border-t" draggable onDragStart={(e)=>{ e.dataTransfer.setData('text/plain', String(s.id)); }}>
                         <div>
                           <div className="font-medium">{s.subject_name || '—'}</div>
                           <div className="text-xs text-gray-500">{s.class_name} {s.teacher_name ? `· ${s.teacher_name}` : ''}</div>

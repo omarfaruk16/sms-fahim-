@@ -2,8 +2,8 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Subject, AttendanceRecord, TimetableSlot, Mark
-from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer
+from .models import Subject, AttendanceRecord, TimetableSlot, Mark, Exam
+from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer, ExamSerializer
 
 
 class SubjectViewSet(viewsets.ModelViewSet):
@@ -201,4 +201,56 @@ class MarkViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         if request.user.role not in ['teacher','admin']:
             return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+
+class ExamViewSet(viewsets.ModelViewSet):
+    queryset = Exam.objects.all()
+    serializer_class = ExamSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Exam.objects.all()
+        if user.role == 'admin':
+            return qs
+        elif user.role == 'teacher':
+            try:
+                teacher = user.teacher_profile
+                return qs.filter(class_assigned__in=teacher.assigned_classes.all())
+            except:
+                return Exam.objects.none()
+        elif user.role == 'student':
+            try:
+                student = user.student_profile
+                if student.student_class:
+                    qs = qs.filter(class_assigned=student.student_class)
+                else:
+                    return Exam.objects.none()
+            except:
+                return Exam.objects.none()
+        else:
+            return Exam.objects.none()
+        # Optional filters by date range
+        date_from = self.request.query_params.get('date_from')
+        date_to = self.request.query_params.get('date_to')
+        if date_from:
+            qs = qs.filter(date__gte=date_from)
+        if date_to:
+            qs = qs.filter(date__lte=date_to)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)

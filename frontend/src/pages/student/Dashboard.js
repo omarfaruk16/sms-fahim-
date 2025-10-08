@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Calendar from '../../components/Calendar';
-import { attendanceAPI, timetableAPI } from '../../services/api';
+import Modal from '../../components/Modal';
+import { attendanceAPI, timetableAPI, examAPI } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const StudentDashboard = () => {
@@ -13,6 +14,9 @@ const StudentDashboard = () => {
   const [month, setMonth] = useState(now.getMonth());
   const [records, setRecords] = useState([]);
   const [slots, setSlots] = useState([]);
+  const [exams, setExams] = useState([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalDate, setModalDate] = useState(null);
   const header = useMemo(() => new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }), [year, month]);
 
   useEffect(() => {
@@ -28,6 +32,12 @@ const StudentDashboard = () => {
       try {
         const res = await timetableAPI.getAll();
         setSlots(res.data);
+      } catch (e) { console.error(e); }
+    })();
+    (async () => {
+      try {
+        const res = await examAPI.getAll({ date_from, date_to });
+        setExams(res.data);
       } catch (e) { console.error(e); }
     })();
   }, [year, month]);
@@ -56,10 +66,12 @@ const StudentDashboard = () => {
               header={header}
               onPrev={() => setMonth((m) => (m === 0 ? (setYear(y=>y-1), 11) : m - 1))}
               onNext={() => setMonth((m) => (m === 11 ? (setYear(y=>y+1), 0) : m + 1))}
+              onDayClick={(date) => { setModalDate(date); setModalOpen(true); }}
               renderDay={(date) => {
                 const isCurrentMonth = date.getMonth() === month;
                 const dstr = date.toISOString().slice(0,10);
                 const rec = records.find(r => r.date === dstr);
+                const dayExams = exams.filter(e => e.date === dstr);
                 return (
                   <div className={`text-sm ${isCurrentMonth ? 'text-gray-800' : 'text-gray-400'}`}>
                     <div className="flex items-center justify-between">
@@ -70,6 +82,9 @@ const StudentDashboard = () => {
                         </span>
                       )}
                     </div>
+                    {dayExams.length > 0 && (
+                      <div className="mt-1 text-[10px] bg-blue-100 text-blue-800 inline-block px-1.5 py-0.5 rounded">Exam</div>
+                    )}
                   </div>
                 );
               }}
@@ -106,6 +121,39 @@ const StudentDashboard = () => {
         </div>
       </div>
     </div>
+    <Modal open={modalOpen} onClose={()=>setModalOpen(false)} title={modalDate ? modalDate.toDateString() : ''}>
+      {modalDate && (() => {
+        const dstr = modalDate.toISOString().slice(0,10);
+        const rec = records.find(r => r.date === dstr);
+        const weekday = modalDate.getDay() === 0 ? 6 : modalDate.getDay()-1;
+        const daySlots = slots.filter(s => s.weekday === weekday);
+        const dayExams = exams.filter(e => e.date === dstr);
+        return (
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-semibold mb-2">Attendance</h4>
+              <div className="text-sm">{rec ? (rec.status === 'present' ? 'Present' : 'Absent') : 'No record'}</div>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Timetable</h4>
+              {daySlots.length === 0 ? <div className="text-sm text-gray-500">No classes</div> : (
+                <ul className="text-sm space-y-1">
+                  {daySlots.map(s => (<li key={s.id} className="flex items-center justify-between"><span>{s.subject_name || '—'}</span><span className="text-gray-500">{s.start_time} - {s.end_time}</span></li>))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Exams</h4>
+              {dayExams.length === 0 ? <div className="text-sm text-gray-500">No exams</div> : (
+                <ul className="text-sm space-y-1">
+                  {dayExams.map(e => (<li key={e.id}><span className="font-medium">{e.title}</span>{e.subject_name ? ` · ${e.subject_name}` : ''}{e.start_time ? ` · ${e.start_time}-${e.end_time||''}` : ''}</li>))}
+                </ul>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+    </Modal>
   );
 };
 

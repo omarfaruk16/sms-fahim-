@@ -68,3 +68,20 @@ class Mark(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.subject} - {self.exam_name}: {self.score}/{self.max_score}"
+
+
+class Exam(models.Model):
+    """Exam schedule for a class/subject."""
+    title = models.CharField(max_length=200)
+    class_assigned = models.ForeignKey('classes.Class', on_delete=models.CASCADE, related_name='exams')
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True, related_name='exams')
+    date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    description = models.TextField(blank=True, null=True)
+
+    class Meta:
+        ordering = ['date', 'start_time']
+
+    def __str__(self):
+        return f"{self.title} - {self.class_assigned} ({self.date})"
