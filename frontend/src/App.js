@@ -38,6 +38,7 @@ import TeacherClasses from './pages/teacher/Classes';
 import TeacherMaterials from './pages/teacher/Materials';
 import TeacherAttendance from './pages/teacher/Attendance';
 import TeacherTimetable from './pages/teacher/Timetable';
+import TeacherStudents from './pages/teacher/Students';
 
 // Student Dashboard
 import StudentDashboard from './pages/student/Dashboard';
@@ -179,6 +180,14 @@ function App() {
               element={
                 <PrivateRoute allowedRoles={['teacher']}>
                   <TeacherMaterials />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/teacher/students"
+              element={
+                <PrivateRoute allowedRoles={['teacher']}>
+                  <TeacherStudents />
                 </PrivateRoute>
               }
             />

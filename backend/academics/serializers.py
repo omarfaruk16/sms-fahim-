@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Subject, AttendanceRecord, TimetableSlot
+from .models import Subject, AttendanceRecord, TimetableSlot, Mark
 
 
 class SubjectSerializer(serializers.ModelSerializer):
@@ -61,3 +61,23 @@ class TimetableSlotSerializer(serializers.ModelSerializer):
 
     def get_teacher_name(self, obj):
         return obj.teacher.user.get_full_name() if obj.teacher else None
+
+
+class MarkSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+    class_name = serializers.SerializerMethodField()
+    subject_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Mark
+        fields = ['id','student','student_name','class_assigned','class_name','subject','subject_name','exam_name','score','max_score','date']
+        read_only_fields = ['id','student_name','class_name','subject_name']
+
+    def get_student_name(self, obj):
+        return obj.student.user.get_full_name()
+
+    def get_class_name(self, obj):
+        return str(obj.class_assigned)
+
+    def get_subject_name(self, obj):
+        return obj.subject.name

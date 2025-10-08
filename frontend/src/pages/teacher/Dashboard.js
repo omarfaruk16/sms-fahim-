@@ -6,10 +6,11 @@ const TeacherDashboard = () => {
   const { user } = useAuth();
 
   const menuItems = [
-    { title: 'My Classes', path: '/teacher/classes', icon: '📚', description: 'View your assigned classes' },
-    { title: 'Class Materials', path: '/teacher/materials', icon: '📝', description: 'Upload and manage study materials' },
-    { title: 'Attendance', path: '/teacher/attendance', icon: '✅', description: 'Mark daily attendance' },
-    { title: 'Timetable', path: '/teacher/timetable', icon: '🗓️', description: 'View weekly schedule' },
+    { title: 'Quick Attendance', path: '/teacher/attendance', icon: '✅', description: 'Tap to take attendance' },
+    { title: 'My Classes', path: '/teacher/classes', icon: '📚', description: 'View your classes' },
+    { title: 'Students', path: '/teacher/students', icon: '👩‍🎓', description: 'Check student progress' },
+    { title: 'Class Materials', path: '/teacher/materials', icon: '📝', description: 'Upload materials' },
+    { title: 'Timetable', path: '/teacher/timetable', icon: '🗓️', description: 'Weekly schedule' },
   ];
 
   return (
@@ -20,7 +21,7 @@ const TeacherDashboard = () => {
           <p className="text-gray-600">Welcome back, {user?.first_name}!</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {menuItems.map((item) => (
             <Link
               key={item.path}

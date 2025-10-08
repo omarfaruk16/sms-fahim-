@@ -153,6 +153,7 @@ export const studentAPI = {
   changeClass: (id, class_id) =>
     api.post(`/users/students/${id}/change_class/`, { class_id }),
   delete: (id) => api.delete(`/users/students/${id}/`),
+  getByClass: (class_id) => api.get('/users/students/by_class/', { params: { class_id } }),
 };
 
 // Fees APIs
@@ -201,4 +202,12 @@ export const timetableAPI = {
   create: (data) => api.post('/academics/timetable/', data),
   update: (id, data) => api.put(`/academics/timetable/${id}/`, data),
   delete: (id) => api.delete(`/academics/timetable/${id}/`),
+};
+
+// Marks APIs
+export const markAPI = {
+  getAll: (params = {}) => api.get('/academics/marks/', { params }),
+  create: (data) => api.post('/academics/marks/', data),
+  update: (id, data) => api.put(`/academics/marks/${id}/`, data),
+  delete: (id) => api.delete(`/academics/marks/${id}/`),
 };

@@ -2,8 +2,8 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Subject, AttendanceRecord, TimetableSlot
-from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer
+from .models import Subject, AttendanceRecord, TimetableSlot, Mark
+from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer
 
 
 class SubjectViewSet(viewsets.ModelViewSet):
@@ -161,4 +161,44 @@ class TimetableSlotViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         if request.user.role != 'admin':
             return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+
+class MarkViewSet(viewsets.ModelViewSet):
+    queryset = Mark.objects.all()
+    serializer_class = MarkSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Mark.objects.all()
+        if user.role == 'admin':
+            return qs
+        elif user.role == 'teacher':
+            try:
+                teacher = user.teacher_profile
+                return qs.filter(class_assigned__in=teacher.assigned_classes.all())
+            except:
+                return Mark.objects.none()
+        elif user.role == 'student':
+            try:
+                student = user.student_profile
+                return qs.filter(student=student)
+            except:
+                return Mark.objects.none()
+        return Mark.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        if request.user.role != 'teacher':
+            return Response({'error': 'Only teachers can create marks'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        if request.user.role not in ['teacher','admin']:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        if request.user.role not in ['teacher','admin']:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)

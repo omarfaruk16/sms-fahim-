@@ -33,8 +33,8 @@ const TeacherAttendance = () => {
       if (!selectedClass) return;
       try {
         setLoading(true);
-        const sRes = await studentAPI.getAll();
-        const list = sRes.data.filter(s => s.student_class_detail?.id === Number(selectedClass));
+        const sRes = await studentAPI.getByClass(Number(selectedClass));
+        const list = sRes.data;
         setStudents(list);
         setPresent(Object.fromEntries(list.map(s => [s.id, true])));
       } catch (e) { console.error(e); toast.error('Failed to load students'); }

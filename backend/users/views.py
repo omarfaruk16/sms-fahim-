@@ -230,3 +230,32 @@ class PublicTeacherList(generics.ListAPIView):
             })
         except Class.DoesNotExist:
             return Response({'error': 'Class not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    @action(detail=False, methods=['get'])
+    def by_class(self, request):
+        """List students of a class. Admin: any class. Teacher: only assigned classes."""
+        class_id = request.query_params.get('class_id')
+        if not class_id:
+            return Response({'error': 'class_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        from classes.models import Class
+        try:
+            clazz = Class.objects.get(id=class_id)
+        except Class.DoesNotExist:
+            return Response({'error': 'Class not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        user = request.user
+        if user.role == 'admin':
+            queryset = Student.objects.filter(student_class=clazz)
+        elif user.role == 'teacher':
+            try:
+                teacher = user.teacher_profile
+            except:
+                return Response({'error': 'Teacher profile not found'}, status=status.HTTP_404_NOT_FOUND)
+            if not teacher.assigned_classes.filter(id=class_id).exists():
+                return Response({'error': 'Not assigned to this class'}, status=status.HTTP_403_FORBIDDEN)
+            queryset = Student.objects.filter(student_class=clazz)
+        else:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)

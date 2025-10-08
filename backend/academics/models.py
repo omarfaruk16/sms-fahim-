@@ -50,3 +50,21 @@ class TimetableSlot(models.Model):
 
     def __str__(self):
         return f"{self.class_assigned} - {self.get_weekday_display()} {self.start_time}-{self.end_time}"
+
+
+class Mark(models.Model):
+    """Per-subject marks for a student (basic)."""
+    student = models.ForeignKey('users.Student', on_delete=models.CASCADE, related_name='marks')
+    class_assigned = models.ForeignKey('classes.Class', on_delete=models.CASCADE, related_name='marks')
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='marks')
+    exam_name = models.CharField(max_length=100)
+    score = models.FloatField()
+    max_score = models.FloatField(default=100)
+    date = models.DateField()
+
+    class Meta:
+        ordering = ['-date']
+        indexes = [models.Index(fields=['student','subject','date'])]
+
+    def __str__(self):
+        return f"{self.student} - {self.subject} - {self.exam_name}: {self.score}/{self.max_score}"
