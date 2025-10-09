@@ -1,8 +1,9 @@
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from .models import ClassMaterial
-from .serializers import ClassMaterialSerializer, ClassMaterialCreateSerializer
+from rest_framework.decorators import action
+from .models import ClassMaterial, MaterialAttachment
+from .serializers import ClassMaterialSerializer, ClassMaterialCreateSerializer, MaterialAttachmentSerializer
 from users.models import Teacher
 
 
@@ -111,3 +112,53 @@ class ClassMaterialViewSet(viewsets.ModelViewSet):
             )
         
         return super().destroy(request, *args, **kwargs)
+
+    @action(detail=True, methods=['post'], url_path='add-attachment')
+    def add_attachment(self, request, pk=None):
+        """Add a new attachment to an existing material"""
+        material = self.get_object()
+
+        # Only the teacher who created it or admin can add attachments
+        if request.user.role == 'teacher':
+            if material.teacher.user != request.user:
+                return Response(
+                    {'error': 'You can only add attachments to your own materials'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        elif request.user.role != 'admin':
+            return Response(
+                {'error': 'Permission denied'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        serializer = MaterialAttachmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(material=material)
+
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['delete'], url_path='remove-attachment/(?P<attachment_id>[^/.]+)')
+    def remove_attachment(self, request, pk=None, attachment_id=None):
+        """Remove an attachment from a material"""
+        material = self.get_object()
+
+        try:
+            attachment = MaterialAttachment.objects.get(id=attachment_id, material=material)
+        except MaterialAttachment.DoesNotExist:
+            return Response({'error': 'Attachment not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Only the teacher who created it or admin can remove attachments
+        if request.user.role == 'teacher':
+            if material.teacher.user != request.user:
+                return Response(
+                    {'error': 'You can only remove attachments from your own materials'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        elif request.user.role != 'admin':
+            return Response(
+                {'error': 'Permission denied'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        attachment.delete()
+        return Response({'message': 'Attachment removed'}, status=status.HTTP_200_OK)

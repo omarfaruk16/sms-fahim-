@@ -131,6 +131,8 @@ export const materialAPI = {
   create: (data) => api.post('/materials/', data),
   update: (id, data) => api.put(`/materials/${id}/`, data),
   delete: (id) => api.delete(`/materials/${id}/`),
+  addAttachment: (id, data) => api.post(`/materials/${id}/add-attachment/`, data),
+  removeAttachment: (id, attachmentId) => api.delete(`/materials/${id}/remove-attachment/${attachmentId}/`),
 };
 
 // Teachers APIs
@@ -220,4 +222,14 @@ export const examAPI = {
   create: (data) => api.post('/academics/exams/', data),
   update: (id, data) => api.put(`/academics/exams/${id}/`, data),
   delete: (id) => api.delete(`/academics/exams/${id}/`),
+};
+
+// Teacher Subject Assignment APIs
+export const teacherAssignmentAPI = {
+  getAll: (params = {}) => api.get('/academics/teacher-assignments/', { params }),
+  getByTeacher: (teacherId) => api.get('/academics/teacher-assignments/', { params: { teacher_id: teacherId } }),
+  create: (data) => api.post('/academics/teacher-assignments/', data),
+  bulkAssign: (teacherId, assignments) => api.post('/academics/teacher-assignments/bulk-assign/', { teacher_id: teacherId, assignments }),
+  update: (id, data) => api.put(`/academics/teacher-assignments/${id}/`, data),
+  delete: (id) => api.delete(`/academics/teacher-assignments/${id}/`),
 };

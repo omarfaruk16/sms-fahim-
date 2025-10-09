@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import PendingAccountWrapper from './PendingAccountWrapper';
 
 const PrivateRoute = ({ children, allowedRoles = [] }) => {
   const { user, loading } = useAuth();
@@ -21,7 +22,11 @@ const PrivateRoute = ({ children, allowedRoles = [] }) => {
     return <Navigate to="/" replace />;
   }
 
-  return children;
+  return (
+    <PendingAccountWrapper>
+      {children}
+    </PendingAccountWrapper>
+  );
 };
 
 export default PrivateRoute;

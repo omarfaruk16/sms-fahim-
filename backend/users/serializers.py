@@ -48,9 +48,10 @@ class TeacherRegistrationSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         # Extract user fields
+        email = validated_data.pop('email')
         user_data = {
-            'email': validated_data.pop('email'),
-            'username': validated_data['email'].split('@')[0],
+            'email': email,
+            'username': email.split('@')[0],
             'first_name': validated_data.pop('first_name'),
             'last_name': validated_data.pop('last_name'),
             'phone': validated_data.pop('phone'),
@@ -102,10 +103,11 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
         # Extract user fields
         # Map phone_number to phone if present
         phone = validated_data.pop('phone', None) or validated_data.pop('phone_number', '')
+        email = validated_data.pop('email')
 
         user_data = {
-            'email': validated_data.pop('email'),
-            'username': validated_data['email'].split('@')[0],
+            'email': email,
+            'username': email.split('@')[0],
             'first_name': validated_data.pop('first_name'),
             'last_name': validated_data.pop('last_name'),
             'phone': phone,

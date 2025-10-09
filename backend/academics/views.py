@@ -2,8 +2,8 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Subject, AttendanceRecord, TimetableSlot, Mark, Exam
-from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer, ExamSerializer
+from .models import Subject, AttendanceRecord, TimetableSlot, Mark, Exam, TeacherSubjectAssignment
+from .serializers import SubjectSerializer, AttendanceRecordSerializer, TimetableSlotSerializer, MarkSerializer, ExamSerializer, TeacherSubjectAssignmentSerializer
 from django.db import models
 
 
@@ -264,3 +264,103 @@ class ExamViewSet(viewsets.ModelViewSet):
         if request.user.role != 'admin':
             return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
+
+
+class TeacherSubjectAssignmentViewSet(viewsets.ModelViewSet):
+    """ViewSet for managing teacher-subject-class assignments"""
+    queryset = TeacherSubjectAssignment.objects.all()
+    serializer_class = TeacherSubjectAssignmentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = TeacherSubjectAssignment.objects.all()
+
+        # Filter by query params
+        teacher_id = self.request.query_params.get('teacher_id')
+        if teacher_id:
+            qs = qs.filter(teacher_id=teacher_id)
+
+        class_id = self.request.query_params.get('class_id')
+        if class_id:
+            qs = qs.filter(class_assigned_id=class_id)
+
+        subject_id = self.request.query_params.get('subject_id')
+        if subject_id:
+            qs = qs.filter(subject_id=subject_id)
+
+        # Role-based filtering
+        if user.role == 'admin':
+            return qs
+        elif user.role == 'teacher':
+            try:
+                teacher = user.teacher_profile
+                return qs.filter(teacher=teacher)
+            except:
+                return TeacherSubjectAssignment.objects.none()
+        else:
+            # Students can view to see which teacher teaches which subject
+            return qs
+
+    def create(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
+
+    @action(detail=False, methods=['post'], url_path='bulk-assign')
+    def bulk_assign(self, request):
+        """Bulk assign a teacher to multiple subject-class combinations
+        Payload: { teacher_id: int, assignments: [{subject_id: int, class_id: int}, ...] }
+        """
+        if request.user.role != 'admin':
+            return Response({'error': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+        teacher_id = request.data.get('teacher_id')
+        assignments = request.data.get('assignments', [])
+
+        if not teacher_id or not assignments:
+            return Response({'error': 'teacher_id and assignments are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        from users.models import Teacher
+        try:
+            teacher = Teacher.objects.get(id=teacher_id)
+        except Teacher.DoesNotExist:
+            return Response({'error': 'Teacher not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        created_count = 0
+        errors = []
+
+        for assignment in assignments:
+            subject_id = assignment.get('subject_id')
+            class_id = assignment.get('class_id')
+
+            if not subject_id or not class_id:
+                errors.append(f"Missing subject_id or class_id in assignment: {assignment}")
+                continue
+
+            try:
+                obj, created = TeacherSubjectAssignment.objects.get_or_create(
+                    teacher=teacher,
+                    subject_id=subject_id,
+                    class_assigned_id=class_id
+                )
+                if created:
+                    created_count += 1
+            except Exception as e:
+                errors.append(f"Error creating assignment {assignment}: {str(e)}")
+
+        return Response({
+            'message': f'{created_count} assignments created',
+            'created': created_count,
+            'errors': errors
+        })

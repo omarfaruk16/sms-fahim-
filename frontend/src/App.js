@@ -33,6 +33,8 @@ import ManageTimetable from './pages/admin/ManageTimetable';
 import ManageAttendance from './pages/admin/ManageAttendance';
 import ManageExams from './pages/admin/ManageExams';
 import ManageMarks from './pages/admin/ManageMarks';
+import TeacherAssignments from './pages/admin/TeacherAssignments';
+import ManageTeacherAssignments from './pages/admin/ManageTeacherAssignments';
 
 // Teacher Dashboard
 import TeacherDashboard from './pages/teacher/Dashboard';
@@ -173,6 +175,22 @@ function App() {
               element={
                 <PrivateRoute allowedRoles={['admin']}>
                   <ManageMarks />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/teacher-assignments"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <TeacherAssignments />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/admin/manage-teacher-assignments"
+              element={
+                <PrivateRoute allowedRoles={['admin']}>
+                  <ManageTeacherAssignments />
                 </PrivateRoute>
               }
             />

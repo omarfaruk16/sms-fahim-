@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { teacherAPI, studentAPI } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import TeacherApprovalModal from '../../components/TeacherApprovalModal';
 
 const ManagePending = () => {
   const toast = useToast();
@@ -8,6 +9,7 @@ const ManagePending = () => {
   const [pendingStudents, setPendingStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('teachers');
+  const [approvalModalTeacher, setApprovalModalTeacher] = useState(null);
 
   useEffect(() => {
     fetchPendingUsers();
@@ -30,21 +32,34 @@ const ManagePending = () => {
     }
   };
 
-  const handleApprove = async (id, type) => {
-    if (!window.confirm('Are you sure you want to approve this user?')) return;
-    
+  const handleApproveTeacher = (teacher) => {
+    // Open modal for teacher assignment
+    setApprovalModalTeacher(teacher);
+  };
+
+  const handleApproveStudent = async (id) => {
+    if (!window.confirm('Are you sure you want to approve this student?')) return;
+
     try {
-      if (type === 'teacher') {
-        await teacherAPI.approve(id);
-        setPendingTeachers(pendingTeachers.filter(t => t.id !== id));
-      } else {
-        await studentAPI.approve(id);
-        setPendingStudents(pendingStudents.filter(s => s.id !== id));
-      }
-      toast.success('User approved');
+      await studentAPI.approve(id);
+      setPendingStudents(pendingStudents.filter(s => s.id !== id));
+      toast.success('Student approved');
     } catch (error) {
-      console.error('Error approving user:', error);
-      toast.error('Failed to approve user');
+      console.error('Error approving student:', error);
+      toast.error('Failed to approve student');
+    }
+  };
+
+  const completeTeacherApproval = async () => {
+    try {
+      await teacherAPI.approve(approvalModalTeacher.id);
+      setPendingTeachers(pendingTeachers.filter(t => t.id !== approvalModalTeacher.id));
+      setApprovalModalTeacher(null);
+      toast.success('Teacher approved with subject assignments!');
+    } catch (error) {
+      console.error('Error approving teacher:', error);
+      toast.error('Failed to approve teacher');
+      throw error;
     }
   };
 
@@ -133,10 +148,10 @@ const ManagePending = () => {
                         <td className="px-6 py-4 whitespace-nowrap">{teacher.nid}</td>
                         <td className="px-6 py-4 whitespace-nowrap space-x-2">
                           <button
-                            onClick={() => handleApprove(teacher.id, 'teacher')}
+                            onClick={() => handleApproveTeacher(teacher)}
                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                           >
-                            Approve
+                            Approve & Assign
                           </button>
                           <button
                             onClick={() => handleReject(teacher.id, 'teacher')}
@@ -186,7 +201,7 @@ const ManagePending = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap space-x-2">
                           <button
-                            onClick={() => handleApprove(student.id, 'student')}
+                            onClick={() => handleApproveStudent(student.id)}
                             className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                           >
                             Approve
@@ -205,6 +220,15 @@ const ManagePending = () => {
               </div>
             )}
           </div>
+        )}
+
+        {/* Teacher Approval Modal */}
+        {approvalModalTeacher && (
+          <TeacherApprovalModal
+            teacher={approvalModalTeacher}
+            onClose={() => setApprovalModalTeacher(null)}
+            onApprove={completeTeacherApproval}
+          />
         )}
       </div>
     </div>

@@ -18,6 +18,14 @@ const StudentDashboard = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDate, setModalDate] = useState(null);
   const [recentMarks, setRecentMarks] = useState([]);
+  const [stats, setStats] = useState({
+    totalClasses: 0,
+    presentCount: 0,
+    absentCount: 0,
+    upcomingExams: 0,
+    avgMarks: 0,
+    attendanceRate: 0
+  });
   const header = useMemo(() => new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }), [year, month]);
 
   useEffect(() => {
@@ -27,6 +35,20 @@ const StudentDashboard = () => {
       try {
         const res = await attendanceAPI.getAll({ date_from, date_to });
         setRecords(res.data);
+
+        // Calculate attendance stats
+        const presentCount = res.data.filter(r => r.status === 'present').length;
+        const absentCount = res.data.filter(r => r.status === 'absent').length;
+        const totalClasses = res.data.length;
+        const attendanceRate = totalClasses > 0 ? Math.round((presentCount / totalClasses) * 100) : 0;
+
+        setStats(prev => ({
+          ...prev,
+          presentCount,
+          absentCount,
+          totalClasses,
+          attendanceRate
+        }));
       } catch (e) { console.error(e); toast.error('Failed to load attendance'); }
     })();
     (async () => {
@@ -39,6 +61,10 @@ const StudentDashboard = () => {
       try {
         const res = await examAPI.getAll({ date_from, date_to });
         setExams(res.data);
+
+        // Count upcoming exams
+        const upcomingExams = res.data.filter(e => new Date(e.date) >= new Date()).length;
+        setStats(prev => ({ ...prev, upcomingExams }));
       } catch (e) { console.error(e); }
     })();
     (async () => {
@@ -46,24 +72,94 @@ const StudentDashboard = () => {
         const res = await markAPI.getAll();
         const published = (res.data || []).filter(m => m.published).sort((a,b)=> new Date(b.date) - new Date(a.date)).slice(0,5);
         setRecentMarks(published);
+
+        // Calculate average marks
+        if (published.length > 0) {
+          const avgMarks = Math.round(published.reduce((sum, m) => sum + ((m.score / m.max_score) * 100), 0) / published.length);
+          setStats(prev => ({ ...prev, avgMarks }));
+        }
       } catch (e) { console.error(e); }
     })();
-  }, [year, month]);
+  }, [year, month, toast]);
 
   const menuItems = [
-    { title: 'Study Materials', path: '/student/materials', icon: '📚', description: 'Access class materials and resources' },
-    { title: 'Fees & Payments', path: '/student/fees', icon: '💰', description: 'View and pay your fees' },
-    { title: 'Attendance', path: '/student/attendance', icon: '✅', description: 'View your attendance' },
-    { title: 'Timetable', path: '/student/timetable', icon: '🗓️', description: 'View class timetable' },
+    { title: 'Study Materials', path: '/student/materials', icon: '📚', description: 'Access class materials and resources', color: 'from-blue-500 to-blue-600' },
+    { title: 'Fees & Payments', path: '/student/fees', icon: '💰', description: 'View and pay your fees', color: 'from-green-500 to-emerald-600' },
+    { title: 'Attendance', path: '/student/attendance', icon: '✅', description: 'View your attendance', color: 'from-purple-500 to-indigo-600' },
+    { title: 'Timetable', path: '/student/timetable', icon: '🗓️', description: 'View class timetable', color: 'from-orange-500 to-amber-600' },
   ];
 
   return (
     <>
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 py-8">
       <div className="container mx-auto px-4">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Student Dashboard</h1>
-          <p className="text-gray-600">Welcome back, {user?.first_name}!</p>
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">Student Dashboard</h1>
+          <p className="text-gray-600">Welcome back, {user?.first_name}! Here's your overview</p>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-blue-100 text-sm font-medium mb-1">Total Classes</p>
+                <p className="text-4xl font-bold">{stats.totalClasses}</p>
+                <p className="text-blue-100 text-xs mt-2">This month</p>
+              </div>
+              <div className="bg-white bg-opacity-20 p-4 rounded-lg">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-green-100 text-sm font-medium mb-1">Attendance Rate</p>
+                <p className="text-4xl font-bold">{stats.attendanceRate}%</p>
+                <p className="text-green-100 text-xs mt-2">{stats.presentCount} present</p>
+              </div>
+              <div className="bg-white bg-opacity-20 p-4 rounded-lg">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-purple-100 text-sm font-medium mb-1">Upcoming Exams</p>
+                <p className="text-4xl font-bold">{stats.upcomingExams}</p>
+                <p className="text-purple-100 text-xs mt-2">Scheduled exams</p>
+              </div>
+              <div className="bg-white bg-opacity-20 p-4 rounded-lg">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-orange-100 text-sm font-medium mb-1">Average Score</p>
+                <p className="text-4xl font-bold">{stats.avgMarks}%</p>
+                <p className="text-orange-100 text-xs mt-2">Recent exams</p>
+              </div>
+              <div className="bg-white bg-opacity-20 p-4 rounded-lg">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                </svg>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Calendar overview */}
@@ -145,16 +241,63 @@ const StudentDashboard = () => {
           </div>
         </div>
 
+        {/* Performance Chart */}
+        <div className="mb-8 bg-white rounded-xl shadow-md p-6">
+          <h2 className="text-xl font-bold mb-4">Recent Performance</h2>
+          <div className="space-y-3">
+            {recentMarks.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">No marks published yet</p>
+            ) : (
+              recentMarks.map((mark, idx) => {
+                const percentage = (mark.score / mark.max_score) * 100;
+                return (
+                  <div key={mark.id} className="flex items-center space-x-4">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                      {idx + 1}
+                    </div>
+                    <div className="flex-grow">
+                      <div className="flex items-center justify-between mb-1">
+                        <div>
+                          <p className="font-semibold text-gray-900">{mark.subject_name}</p>
+                          <p className="text-xs text-gray-500">{mark.exam_name}</p>
+                        </div>
+                        <span className="font-bold text-lg">{mark.score}/{mark.max_score}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div
+                          className={`h-2 rounded-full ${
+                            percentage >= 80 ? 'bg-gradient-to-r from-green-400 to-green-600' :
+                            percentage >= 60 ? 'bg-gradient-to-r from-blue-400 to-blue-600' :
+                            percentage >= 40 ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' :
+                            'bg-gradient-to-r from-red-400 to-red-600'
+                          }`}
+                          style={{ width: `${percentage}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Action Cards with Modern Design */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {menuItems.map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition"
+              className={`bg-gradient-to-br ${item.color} p-6 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200 text-white`}
             >
-              <div className="text-4xl mb-3">{item.icon}</div>
-              <h3 className="text-xl font-bold text-gray-800 mb-2">{item.title}</h3>
-              <p className="text-gray-600 text-sm">{item.description}</p>
+              <div className="flex items-center justify-between mb-4">
+                <div className="text-5xl">{item.icon}</div>
+                <svg className="w-6 h-6 text-white opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-bold mb-2">{item.title}</h3>
+              <p className="text-white text-opacity-90 text-sm">{item.description}</p>
             </Link>
           ))}
         </div>

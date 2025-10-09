@@ -21,25 +21,20 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const response = await authAPI.login(email, password);
-      const { access, refresh } = response.data;
-      
+      const { access, refresh, user: userData } = response.data;
+
       // Store tokens
       localStorage.setItem('access_token', access);
       localStorage.setItem('refresh_token', refresh);
-      
-      // Fetch user profile
-      const profileResponse = await authAPI.getProfile();
-      const userData = profileResponse.data;
-      
       localStorage.setItem('user', JSON.stringify(userData));
       setUser(userData);
-      
+
       return { success: true, user: userData };
     } catch (error) {
       console.error('Login error:', error);
-      return { 
-        success: false, 
-        error: error.response?.data?.detail || 'Login failed' 
+      return {
+        success: false,
+        error: error.response?.data?.detail || 'Login failed'
       };
     }
   };
@@ -102,6 +97,9 @@ export const AuthProvider = ({ children }) => {
     isAdmin: user?.role === 'admin',
     isTeacher: user?.role === 'teacher',
     isStudent: user?.role === 'student',
+    isPending: user?.status === 'pending',
+    isApproved: user?.status === 'approved',
+    isRejected: user?.status === 'rejected',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
